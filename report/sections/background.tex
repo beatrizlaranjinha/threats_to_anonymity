@@ -1,0 +1,56 @@
+\section{Background}
+
+\subsection{Onion Routing}
+
+Tor provides anonymous communication using layered encryption and
+circuits of several relays \cite{dingledine2004tor}. Each relay knows
+only its neighboring hops, not the full path.
+
+Onion routing hides routing information, but packet timing remains
+visible. When traffic is observed at both ends of a circuit, this
+timing can leak information.
+
+\subsection{Traffic Correlation}
+
+Traffic correlation measures how similar two traffic observations are.
+
+A flow can be represented by its inter-packet arrival times (IPATs).
+Given packet timestamps $t_1, t_2, \ldots, t_n$, the IPAT sequence is:
+
+\begin{equation}
+    x_i = t_{i+1} - t_i,
+    \quad i = 1, \ldots, n-1.
+\end{equation}
+
+Pearson's correlation coefficient measures the linear relationship
+between two sequences. Cross-correlation extends it by also testing
+relative shifts between them.
+
+Dynamic Time Warping (DTW) allows more flexible alignment
+\cite{sakoe1978dtw}. Unlike standard correlation, it tolerates local
+differences in alignment.
+
+\subsection{Traffic Padding}
+
+Traffic padding adds artificial packets that carry no application
+data, reducing what traffic patterns reveal.
+
+In Tor, the guard relay can discard client-side padding cells, so
+this extra traffic does not reach the exit.
+
+Padding trades privacy for cost: it adds bandwidth overhead and,
+depending on the strategy, latency
+\cite{juarez2016padding,pulls2023maybenot}.
+
+\subsection{Threshold Mixes}
+
+A threshold mix hides communication relationships by collecting
+messages, shuffling them, and releasing them together.
+
+An N-1 attack breaks this protection by reducing the number of
+independent messages in a batch.
+
+Dummy messages and heartbeat traffic add uncertainty and help detect
+interference with delivery \cite{danezis2003heartbeat}. Their
+effectiveness, however, depends on the system assumptions and the
+adversary's capabilities.

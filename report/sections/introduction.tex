@@ -1,0 +1,35 @@
+\section{Introduction}
+
+Encryption hides the contents of network traffic, but not who is
+talking to whom. Anonymity networks such as Tor try to hide this
+relationship while staying fast enough for interactive use.
+Even so, traffic patterns can still give it away
+\cite{nasr2018deepcorr,oh2022deepcoffea}.
+
+Standard statistical tools, such as Pearson's correlation and
+cross-correlation, break down when packet timing or alignment
+changes. We therefore study other similarity measures that work
+better under variable network conditions.
+
+Active attacks are also a risk. Threshold mixes hide relationships
+by collecting messages and releasing them in shuffled batches, but
+they only work if each batch contains independent messages.
+
+We study both passive and active attacks. We compare Dynamic Time
+Warping (DTW) with standard correlation methods, and test whether
+artificial traffic can reduce information leakage. No single
+defense gives complete anonymity, so we measure the trade-offs
+between protection, overhead, and latency.
+
+Our contributions are:
+
+\begin{itemize}
+    \item A comparison of Pearson's correlation, cross-correlation,
+    and DTW on synthetic traffic and controlled Tor captures.
+
+    \item An evaluation of random, constant-rate, and adaptive
+    padding in terms of effectiveness and cost.
+
+    \item A study of dummy messages and heartbeat-based detection
+    as defenses for threshold mixes.
+\end{itemize}

@@ -1,0 +1,52 @@
+
+\documentclass[sigconf]{acmart}
+
+% ACM configuration required by the professor.
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+% Document metadata.
+\begin{document}
+
+\title{Threats to Anonymity: Traffic Correlation
+and Countermeasures in Tor and Threshold Mixes}
+
+\author{Beatriz Morais Laranjinha 79262}
+\affiliation{
+    \institution{NOVA School of Science and Technology}
+    \city{Caparica}
+    \country{Portugal}
+}
+
+\author{Rita Frazão de Oliveira Gomes 79418}
+\affiliation{
+    \institution{NOVA School of Science and Technology}
+    \city{Caparica}
+    \country{Portugal}
+}
+
+% Abstract.
+\begin{abstract}
+    \input{sections/abstract}
+\end{abstract}
+
+\maketitle
+
+% Paper structure.
+\input{sections/introduction}
+\input{sections/system_model}
+\input{sections/related_work}
+\input{sections/background}
+\input{sections/main_idea}
+\input{sections/evaluation}
+\input{sections/conclusion}
+
+% AI disclosure.
+\input{sections/ai_disclosure}
+
+% References.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

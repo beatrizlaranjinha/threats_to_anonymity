@@ -1,0 +1,30 @@
+\section{Related Work}
+
+\paragraph{Traffic Correlation.}
+Tor provides low-latency anonymous communication through onion
+routing \cite{dingledine2004tor}, but its traffic patterns remain
+observable. DeepCorr \cite{nasr2018deepcorr} and DeepCoFFEA
+\cite{oh2022deepcoffea} show that machine learning can effectively
+correlate flows.
+
+Our work instead uses statistical and signal-processing methods that
+need no training. Dynamic Time Warping (DTW), first used in speech
+recognition \cite{sakoe1978dtw}, is an alternative to standard
+correlation because it allows flexible alignment between sequences.
+
+\paragraph{Traffic Padding.}
+Juarez et al. \cite{juarez2016padding} propose an adaptive padding
+defense against website fingerprinting. Maybenot
+\cite{pulls2023maybenot} is a more recent framework for building
+traffic analysis defenses.
+
+Building on these ideas, we test random, constant-rate, and
+simplified adaptive padding, and compare their cost and
+effectiveness against timing-based correlation.
+
+\paragraph{Threshold Mix Defenses.}
+Danezis and Sassaman \cite{danezis2003heartbeat} use heartbeat and
+dummy traffic to detect and counter active attacks on mix networks.
+
+We study these ideas in a controlled threshold mix, measuring message
+overhead, detection time, added latency, and false alarms.

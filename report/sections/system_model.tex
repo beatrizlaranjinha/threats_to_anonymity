@@ -1,0 +1,49 @@
+\section{System Model}
+
+\subsection{System Architecture}
+
+We study two anonymity systems: the Tor network and a threshold mix.
+
+Tor consists of clients, directory authorities, guard, middle, and
+exit relays, and destination servers. We analyze traffic captured at
+the client side and the exit side.
+
+The threshold mix collects messages from many senders and releases
+them in shuffled batches once $N$ messages have arrived.
+
+\subsection{Network Model}
+
+Real networks have variable latency, jitter, and changes in packet
+timing and order. As a result, the same communication observed at two
+points can produce sequences of different lengths.
+
+We run experiments on synthetic traffic, a private Docker-based Tor
+network, and simulated networks built with Shadow, TGen, and
+tornettools. For the threshold mix, we also consider delayed or
+missing messages.
+
+\subsection{Threat Model}
+
+For Tor, we assume a passive adversary who observes traffic at both
+ends of a communication. The adversary tries to link communicating
+parties using traffic patterns alone, without breaking encryption.
+
+For threshold mixes, we assume an active adversary who can interfere
+with message delivery. The goal is to keep communications unlinkable
+despite this interference.
+
+Our defenses aim to reduce information leakage and to detect
+suspicious interruptions.
+
+\subsection{Scope and Assumptions}
+
+We assume the cryptographic primitives are secure. Compromised
+end-user devices and attacks on cryptographic implementations are out
+of scope.
+
+We evaluate padding offline, without modifying the Tor protocol. The
+threshold mix prototype gives us a controlled setting to test
+defenses.
+
+We measure anonymity empirically and do not claim formal anonymity
+guarantees.

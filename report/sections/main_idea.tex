@@ -1,0 +1,94 @@
+\section{Main Idea}
+
+Our approach has three parts. First, we look at the limits of
+standard traffic correlation and test an alternative similarity
+measure. Second, we evaluate traffic padding against passive
+observation. Third, we study false traffic as a defense against
+active interference in threshold mixes.
+
+\subsection{Alternative Similarity Measure}
+
+Pearson's correlation assumes the two observations line up directly.
+Cross-correlation handles global shifts, but is still sensitive to
+local misalignment.
+
+We use Dynamic Time Warping (DTW) because it aligns sequences flexibly,
+even when their lengths differ \cite{sakoe1978dtw}. This matters when
+network conditions make client-side and exit-side observations differ.
+
+Unlike machine-learning approaches, DTW needs no training data or
+specialized hardware. Its higher computational cost, however, trades
+scalability for robustness.
+
+We compare DTW with Pearson's correlation and cross-correlation under
+identical conditions to see whether its flexibility gives a measurable
+advantage.
+
+\paragraph{Computational Cost.}
+Pearson's correlation runs in linear time in the sequence length.
+Cross-correlation costs more because it tests several relative
+alignments. Dynamic Time Warping (DTW) takes $O(nm)$ time for
+sequences of lengths $n$ and $m$, so its flexibility comes at a higher
+computational cost.
+
+DTW therefore trades efficiency for alignment flexibility. It can
+handle local variations in packet sequences, but this does not
+guarantee better classification under every network condition. Our
+evaluation tests whether the extra cost gives a measurable advantage on
+the datasets we consider.
+
+\subsection{Traffic Padding Strategies}
+
+Here we test whether artificial traffic lowers the similarity between
+matching traffic observations. We consider three strategies with
+different trade-offs in timing distortion, bandwidth, and latency.
+
+\paragraph{Random Padding.}
+Dummy packets are placed uniformly at random within the flow. This is
+a simple baseline with adjustable overhead, and it keeps the original
+packet timestamps.
+
+\paragraph{Constant-Rate Padding.}
+Packets are sent at regular intervals. Empty slots are filled with
+dummy packets, and real packets that cannot be sent immediately are
+delayed. The result is a regular pattern, but with possibly high
+bandwidth overhead and queuing delay.
+
+
+\paragraph{Adaptive Padding.}
+Inspired by adaptive padding \cite{juarez2016padding}, our simplified
+version adds dummy packets during idle periods, using random timeouts
+within a configurable range. Unlike constant-rate padding, it keeps the
+original timestamps and adds traffic only in existing gaps.
+
+Our implementation is a simplified experimental adaptation, not a
+reproduction of the full protocol from the literature.
+
+\subsection{Threshold Mix Defenses}
+
+We study two complementary defenses: dummy messages to add uncertainty,
+and heartbeat traffic to detect interruptions.
+
+\paragraph{Dummy Message Generation.}
+Extra messages created by the mix add uncertainty to released batches,
+so an outside observer learns less from batch contents. This works only
+if dummy messages cannot be told apart from real ones, and more dummy
+messages mean more overhead.
+
+\paragraph{Heartbeat Detection.}
+Heartbeat traffic monitors whether communication is available. Missing
+heartbeat responses suggest interference or network problems.
+
+In our prototype, a heartbeat timeout makes the mix hold pending
+batches and release them once communication is restored. The timeout
+trades detection speed against false alarms, since a late response is
+not necessarily an attack.
+
+\paragraph{Combined Defenses.}
+Dummy generation and heartbeat detection solve different problems.
+Together, they aim to add uncertainty while blocking batch release
+during detected interruptions.
+
+These mechanisms build on earlier work on defensive traffic in mix
+networks \cite{danezis2003heartbeat}. Their effectiveness must be
+tested experimentally under our threat model.

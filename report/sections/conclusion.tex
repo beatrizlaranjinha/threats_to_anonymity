@@ -1,0 +1,29 @@
+\section{Conclusion}
+
+This work studied threats to anonymity in Tor and threshold mixes,
+covering both passive traffic observation and active interference with
+message delivery.
+
+Dynamic Time Warping (DTW) can outperform conventional correlation
+methods when traffic sequences are misaligned. It reached 100\% Top-1
+accuracy in the Docker experiments, but its accuracy dropped
+considerably under more realistic conditions. Correlation methods
+therefore need to be evaluated beyond controlled synthetic settings.
+
+The padding experiments showed a trade-off between effectiveness,
+bandwidth overhead, and latency. Constant-rate padding reduced
+correlation effectiveness in our synthetic tests, but at a higher
+cost. Adaptive padding did not delay original packets, though its
+effectiveness depended on its configuration.
+
+For threshold mixes, dummy messages and heartbeat detection work as
+complementary defenses. Our local experiments showed timeout
+detection, batch retention, and recovery after interruptions.
+
+Overall, the effectiveness of anonymity mechanisms depends on network
+conditions, adversary capabilities, and how much extra traffic is
+acceptable.
+
+Future work could test padding on live Tor connections, run larger and
+longer network simulations, and evaluate threshold mix defenses against
+more realistic adversaries.

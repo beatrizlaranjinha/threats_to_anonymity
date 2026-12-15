@@ -1,0 +1,535 @@
+
+\section{Evaluation and Validation}
+
+Our evaluation addresses three research questions:
+
+\begin{itemize}
+    \item \textbf{RQ1:} How does DTW compare with
+    conventional correlation methods under different
+    network conditions?
+
+    \item \textbf{RQ2:} What is the trade-off between
+    padding effectiveness, communication overhead,
+    and additional latency?
+
+    \item \textbf{RQ3:} What are the benefits and
+    limitations of dummy messages and heartbeat-based
+    detection in threshold mixes?
+\end{itemize}
+
+\subsection{Implementation and Experimental Setup}
+
+The traffic analysis and padding mechanisms were
+implemented in Rust. Packet timestamps were extracted
+from PCAP files using the \texttt{pcap-file} library.
+The threshold mix experiments additionally used a
+local Python test environment and a Rust client.
+
+The Tor experiments were conducted on Ubuntu 24.04
+running under WSL2, with 16 available CPU cores and
+8 GB of allocated memory.
+
+We considered the following experimental environments:
+
+\begin{itemize}
+    \item \textbf{Synthetic traffic:} reproducible
+    flows of 1,000 packets, with controlled latency,
+    jitter, and sequence misalignment.
+
+    \item \textbf{Docker:} a private Tor network with
+    ten sequential capture sessions.
+
+    \item \textbf{Shadow:} a simulated Tor network
+    with twenty simultaneous clients, evaluated
+    using both request-based and Markov traffic.
+
+    \item \textbf{tornettools:} a simulated network
+    representing approximately 1\% of the Tor
+    network, containing 91 relays and background
+    traffic alongside twenty measured clients.
+\end{itemize}
+
+The experiments used Tor 0.4.9.18
+\cite{dingledine2004tor}, Shadow 3.3.0
+\cite{jansen2012shadow}, TGen 1.1.2
+\cite{tgen}, and tornettools 2.0.0
+\cite{tornettools}.
+
+Shadow enables controlled network experimentation
+using real application software, while TGen and
+tornettools support realistic traffic generation
+and Tor network modelling.
+
+Following the recommendations for reproducible
+Tor experimentation discussed by
+Jansen et al.~\cite{jansen2021tornettools},
+the Shadow experiments were repeated using five
+different seeds for each traffic model to assess
+variability.
+
+\subsection{Evaluation Metrics}
+
+We evaluate correlation effectiveness using Top-1
+accuracy, the true positive rate (TPR), and the
+false positive rate (FPR).
+
+Top-1 accuracy measures the proportion of client
+flows for which the corresponding exit-side flow
+receives the highest similarity score.
+
+\begin{equation}
+    \mathrm{Top1} =
+    \frac{N_{\mathrm{correct}}}{N_{\mathrm{clients}}}.
+\end{equation}
+
+The true and false positive rates are defined as:
+
+\begin{equation}
+    \mathrm{TPR} = \frac{TP}{TP+FN},
+    \qquad
+    \mathrm{FPR} = \frac{FP}{FP+TN}.
+\end{equation}
+
+Here, $TP$ and $TN$ represent correctly classified
+matching and non-matching flow pairs, respectively,
+while $FP$ and $FN$ represent incorrect
+classifications.
+
+For padding strategies, we measure packet-count
+overhead as:
+
+\begin{equation}
+    O =
+    \frac{N_{\mathrm{dummy}}}
+         {N_{\mathrm{original}}}
+    \times 100.
+\end{equation}
+
+For strategies that delay original packets, we
+additionally measure mean and maximum added latency.
+
+For threshold mix defenses, we consider message
+overhead, detection time, false alarms, and
+additional latency.
+
+\subsection{RQ1: Traffic Correlation}
+
+\paragraph{Synthetic Traffic.}
+
+The synthetic experiments establish a controlled
+baseline. Under aligned conditions, all three
+methods achieved 100\% Top-1 accuracy.
+
+However, their behaviour differed when packet
+sequences became misaligned. Pearson's correlation
+was particularly sensitive to sequence shifts,
+whereas cross-correlation accommodated global
+shifts. DTW remained more stable under the tested
+local misalignment conditions.
+
+These results demonstrate the potential benefits
+of flexible sequence alignment under controlled
+conditions.
+
+\paragraph{Captured and Simulated Tor Traffic.}
+
+Table~\ref{tab:correlation-results} presents Top-1
+accuracy across the different experimental
+environments.
+
+The Shadow results in this table correspond to
+a single experimental seed. Variability across
+multiple seeds is analysed separately.
+
+\begin{table}[t]
+    \centering
+    \caption{Top-1 accuracy across traffic datasets.}
+    \label{tab:correlation-results}
+    \begin{tabular}{lrrr}
+        \toprule
+        Dataset & Pearson & Cross-corr. & DTW \\
+        \midrule
+        Synthetic & 100\% & 100\% & 100\% \\
+        Docker & 10\% & 0\% & 100\% \\
+        Shadow & 0\% & 0\% & 20\% \\
+        Shadow Markov & 5\% & 10\% & 25\% \\
+        tornettools & 0\% & 15\% & 15\% \\
+        tornettools Markov & 15\% & 10\% & 10\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+        {figures/correlation_comparison.pdf}
+    \caption{Top-1 accuracy across the evaluated
+    traffic datasets. Shadow results correspond
+    to a single experimental seed.}
+    \label{fig:correlation-comparison}
+\end{figure*}
+
+DTW achieved the highest accuracy on the Docker
+dataset, correctly identifying all ten matching
+flows. Nevertheless, its performance decreased
+substantially in the more complex simulated
+environments.
+
+Figure~\ref{fig:correlation-comparison} illustrates
+the difference in classification effectiveness
+between controlled and more realistic experimental
+conditions.
+
+The results suggest that the advantages observed
+under controlled conditions do not necessarily
+generalise to more realistic traffic patterns.
+
+With twenty candidate flows, random selection
+provides an expected Top-1 accuracy of 5\%.
+Although several observed results exceed this
+baseline, none of the evaluated methods achieves
+consistently high accuracy across all environments.
+
+\paragraph{Variability.}
+
+Table~\ref{tab:seed-variability} reports mean
+Top-1 accuracy and standard deviation across
+five Shadow runs for each traffic model.
+
+\begin{table}[t]
+    \centering
+    \caption{Shadow Top-1 accuracy across five seeds
+    (mean $\pm$ standard deviation, in percentage points).}
+    \label{tab:seed-variability}
+    \begin{tabular}{lrr}
+        \toprule
+        Method & Request-based & Markov \\
+        \midrule
+        Pearson & $4.0 \pm 5.5$ & $8.0 \pm 7.6$ \\
+        Cross-corr. & $4.0 \pm 6.5$ & $15.0 \pm 5.0$ \\
+        DTW & $14.0 \pm 4.2$ & $15.0 \pm 6.1$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]
+        {figures/shadow_variability.pdf}
+    \caption{Mean Top-1 accuracy across five Shadow
+    seeds. Error bars represent one standard
+    deviation. The dashed line represents the
+    random-selection baseline.}
+    \label{fig:shadow-variability}
+\end{figure}
+
+DTW achieved a higher mean Top-1 accuracy than
+conventional methods for request-based traffic.
+However, its mean accuracy was equal to that
+of cross-correlation under Markov traffic.
+
+Figure~\ref{fig:shadow-variability} illustrates
+the variability between experimental runs.
+
+The observed differences highlight the importance
+of evaluating multiple experimental configurations
+rather than drawing conclusions from a single run.
+
+Given the limited number of repetitions, these
+observations should not be interpreted as evidence
+of statistical significance.
+
+\paragraph{Threshold-Based Classification.}
+
+Top-1 accuracy alone does not show whether matching
+and non-matching pairs can be reliably separated.
+
+In the Docker experiments, DTW reached a true
+positive rate of 80\% with a false positive rate
+of 3.3\% at one of the evaluated thresholds.
+
+In the Shadow and tornettools experiments,
+this separation worsened: high true positive rates
+often came with substantial false positive rates.
+
+Correctly ranking a matching flow is not the same
+as reliably classifying individual flow pairs.
+
+The high Top-1 accuracy in Docker should therefore
+not be taken as evidence of reliable classification
+under realistic Tor conditions.
+
+% TODO: Include the remaining threshold-sweep
+% comparisons and corresponding figures.
+
+\subsection{RQ2: Traffic Padding}
+
+\paragraph{Synthetic Padding Experiments.}
+
+We first evaluated the three padding strategies
+using synthetic traffic, allowing their effects
+to be studied under controlled conditions.
+
+The unpadded synthetic traffic serves as the
+baseline against which the three padding strategies
+are compared.
+
+Table~\ref{tab:padding-results} presents selected
+configurations and their corresponding overhead,
+mean added latency, and DTW Top-1 accuracy.
+
+\begin{table}[t]
+    \centering
+    \caption{Selected synthetic padding results.}
+    \label{tab:padding-results}
+    \begin{tabular}{lrrr}
+        \toprule
+        Strategy & Overhead & Delay & DTW \\
+        \midrule
+        Baseline & 0\% & 0 ms & 100\% \\
+        Random 25\% & 25\% & 0 ms & 100\% \\
+        Random 100\% & 100\% & 0 ms & 80\% \\
+        Constant 40 ms & 37.37\% & 30.50 ms & 5\% \\
+        Constant 20 ms & 174.10\% & 10.64 ms & 5\% \\
+        Adaptive 30--50 ms & 88.28\% & 0 ms & 50\% \\
+        Adaptive 15--30 ms & 194.52\% & 0 ms & 5\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {figures/synthetic_padding.pdf}
+    \caption{Effect of random, constant-rate, and
+    adaptive padding on Top-1 accuracy and packet
+    overhead for synthetic traffic. Undefined
+    correlation results are omitted. The dotted
+    lines represent the random-selection baseline.}
+    \label{fig:synthetic-padding}
+\end{figure*}
+
+Random padding did not substantially reduce DTW
+Top-1 accuracy, even when the number of dummy
+packets equalled the number of original packets.
+
+Constant-rate padding reduced the observed DTW
+accuracy to the random-selection baseline in
+the tested configurations. However, it introduced
+additional packet delays and, for shorter transmission
+intervals, considerable overhead.
+
+Pearson and cross-correlation produced no valid
+scores for the constant-rate traces because the
+resulting IPAT sequences had zero variance.
+
+This must be distinguished from an incorrect
+classification or evidence that anonymity has
+been achieved.
+
+Adaptive padding preserved original packet timestamps
+in our offline model, but its effectiveness depended
+on the selected timeout range. More intensive padding
+reduced DTW accuracy at the cost of higher overhead.
+
+Figure~\ref{fig:synthetic-padding} illustrates
+the relationship between packet overhead and
+classification effectiveness across the three
+padding strategies.
+
+The results demonstrate that padding effectiveness
+cannot be assessed independently of its communication
+costs. Furthermore, different correlation methods
+respond differently to the same padding strategy.
+
+\paragraph{Latency and Communication Costs.}
+
+Random and adaptive padding introduced no additional
+delay to original packets in the offline experiments.
+However, both strategies increased the number of
+transmitted packets.
+
+Constant-rate padding introduced an additional
+delay because original packets could be scheduled
+for later transmission slots.
+
+Shorter transmission intervals reduced the observed
+mean additional latency but required more dummy
+packets.
+
+These results illustrate the competing requirements
+of communication efficiency, latency, and privacy.
+
+The offline model leaves the exit-side trace unchanged,
+including when constant-rate padding delays client
+packets. Therefore, the measured results do not
+fully represent the behaviour of an interactive Tor
+connection.
+
+% TODO: Add experiments using captured Tor PCAPs.
+% TODO: Include corresponding overhead-versus-
+% effectiveness figures and analysis.
+
+\subsection{RQ3: Threshold Mix Defenses}
+
+\paragraph{Dummy Message Generation.}
+
+We evaluated dummy message overhead using a threshold
+of five original messages.
+
+Adding two dummy messages increased the released
+batch size from five to seven messages, corresponding
+to a message-count overhead of 40\%.
+
+The overhead increased proportionally with the number
+of dummy messages. Adding five dummy messages
+resulted in 100\% overhead.
+
+These experiments validate the additional message
+cost, but do not independently establish anonymity
+against an active adversary.
+
+\paragraph{Heartbeat Detection.}
+
+The heartbeat mechanism was evaluated under controlled
+delays and communication interruptions.
+
+Table~\ref{tab:heartbeat-results} presents the results
+of the synthetic heartbeat experiments.
+
+\begin{table}[t]
+    \centering
+    \caption{Synthetic heartbeat evaluation.}
+    \label{tab:heartbeat-results}
+    \begin{tabular}{rrrr}
+        \toprule
+        Timeout & False alarms & Detection & Delay \\
+        \midrule
+        50 ms & 75.0\% & 60 ms & 0.00 ms \\
+        100 ms & 37.5\% & 120 ms & 12.00 ms \\
+        150 ms & 12.5\% & 150 ms & 30.00 ms \\
+        200 ms & 0.0\% & 210 ms & 43.75 ms \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+        {figures/heartbeat_evaluation.pdf}
+    \caption{False alarm rate, detection time,
+    and mean additional latency in the controlled
+    heartbeat experiments. Mean additional latency
+    is computed over released batches only.}
+    \label{fig:heartbeat-evaluation}
+\end{figure*}
+
+Shorter timeouts provided faster detection but
+produced more false alarms. Longer timeouts reduced
+false alarms while increasing detection time and
+mean additional latency among released batches.
+
+Figure~\ref{fig:heartbeat-evaluation} illustrates
+the trade-off between responsiveness and tolerance
+of benign communication delays.
+
+The additional latency measurements only consider
+batches that were released. Consequently, a low
+mean delay does not necessarily indicate better
+overall performance, since batches retained following
+a timeout are excluded from this calculation.
+
+These measurements are based on eight predefined
+benign delay scenarios and controlled interruption
+scenarios, rather than a statistical sample of
+live network conditions.
+
+The absence of false alarms in one experimental
+configuration therefore does not guarantee their
+absence under different network conditions.
+
+\paragraph{Combined Defenses.}
+
+The local threshold mix prototype was evaluated
+under normal operation, missing heartbeat responses,
+and communication recovery.
+
+Under normal conditions, the heartbeat response
+was received in 8.09 ms and the batch was released.
+
+During a simulated interruption, the timeout was
+detected and the pending batch was retained.
+After communication was restored, the batch was
+released successfully.
+
+Additional tests validated normal operation,
+prolonged interruptions, communication recovery,
+and the prevention of duplicate batch releases.
+
+These experiments validate defensive batch management
+in a local test environment. They do not establish
+resistance to the original N-1 attack.
+
+% TODO: Add the original Lab 8 comparative evaluation
+% when the corresponding experimental evidence is available.
+% TODO: Include defense effectiveness, overhead, latency,
+% and supporting experimental logs.
+
+\subsection{Implementation Validation}
+
+The implementation was validated through 96 passing
+unit tests, with one additional PCAP generation
+test marked as ignored in the standard test run.
+
+The traffic correlation results were independently
+checked using SciPy and NumPy. All forty validation
+checks passed, covering captured datasets, similarity
+scores, classification metrics, and packet filtering.
+
+This independent validation increases confidence
+in the correctness of the numerical implementation,
+but does not constitute a formal security proof.
+
+The repository includes experimental configurations,
+captured traffic, execution logs, evaluation scripts,
+and CSV files containing the numerical results.
+
+These artifacts, together with the reproduction
+instructions, support independent verification
+of the reported measurements.
+
+\subsection{Limitations}
+
+Several limitations should be considered when
+interpreting the results.
+
+First, the Docker experiments used sequential
+sessions and a fixed circuit. The Shadow experiments
+provide a complementary evaluation with simultaneous
+clients and variable network conditions.
+
+Second, hardware memory constraints limited the
+tornettools experiments to ten simulated minutes.
+Only one run was conducted for each tornettools
+traffic model, limiting the assessment of variability.
+
+Third, synthetic padding does not reproduce all
+transport-layer effects that would arise in a live
+network.
+
+Fourth, packet-count overhead is used as an
+approximation of communication overhead. It does
+not directly measure the number of additional
+bytes transmitted or the resulting bandwidth
+consumption.
+
+Finally, the local threshold mix experiments use
+controlled communication interruptions and
+distinguishable synthetic cover messages. Consequently,
+their results demonstrate defensive behaviour rather
+than proven sender--receiver unlinkability.
+
+The findings are therefore limited to the evaluated
+datasets, configurations, and threat assumptions.
+Furthermore, none of the Tor experiments was conducted
+on the live public Tor network.
