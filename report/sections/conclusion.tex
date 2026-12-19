@@ -1,29 +1,20 @@
 \section{Conclusion}
+A private network with regular requests made timing similarity look
+much more reliable than it was under concurrent traffic. DTW ranked
+all ten Docker pairs correctly, yet its average on Shadow was only
+14--15\%. With Markov traffic, cross-correlation matched its mean.
+A useful evaluation therefore needs both a ranking and a measure of
+how often unrelated pairs pass the same threshold.
 
-This work studied threats to anonymity in Tor and threshold mixes,
-covering both passive traffic observation and active interference with
-message delivery.
+On the request-based Shadow trace, adaptive padding reached the
+5\% chance baseline at 38.2\% packet overhead. A fixed 100\,ms
+schedule reached the same accuracy with 107.4\% overhead and about
+120\,ms of additional delay per packet. These figures describe a
+particular workload. They cannot establish a universal padding budget.
 
-Dynamic Time Warping (DTW) can outperform conventional correlation
-methods when traffic sequences are misaligned. It reached 100\% Top-1
-accuracy in the Docker experiments, but its accuracy dropped
-considerably under more realistic conditions. Correlation methods
-therefore need to be evaluated beyond controlled synthetic settings.
-
-The padding experiments showed a trade-off between effectiveness,
-bandwidth overhead, and latency. Constant-rate padding reduced
-correlation effectiveness in our synthetic tests, but at a higher
-cost. Adaptive padding did not delay original packets, though its
-effectiveness depended on its configuration.
-
-For threshold mixes, dummy messages and heartbeat detection work as
-complementary defenses. Our local experiments showed timeout
-detection, batch retention, and recovery after interruptions.
-
-Overall, the effectiveness of anonymity mechanisms depends on network
-conditions, adversary capabilities, and how much extra traffic is
-acceptable.
-
-Future work could test padding on live Tor connections, run larger and
-longer network simulations, and evaluate threshold mix defenses against
-more realistic adversaries.
+In the mix, a failed identification and an undelivered batch have
+different implications for users. Extra messages preserved delivery
+but left visible metadata. Heartbeats detected interruption at the
+cost of availability. Future experiments should measure delivery
+during recovery and repeat the padding comparison across seeds and
+traffic models to quantify how stable these trade-offs are.

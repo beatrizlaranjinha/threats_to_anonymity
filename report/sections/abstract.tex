@@ -1,33 +1,14 @@
-
-Anonymity networks protect communication relationships,
-but observable traffic patterns and active interference
-can compromise their privacy guarantees.
-
-This work investigates these threats in Tor and
-threshold mixes through experimental evaluation.
-We compare Pearson's correlation, cross-correlation,
-and Dynamic Time Warping (DTW) using synthetic traffic
-and controlled Tor networks deployed with Docker,
-Shadow, TGen, and tornettools.
-
-DTW achieved 100\% Top-1 accuracy in the Docker-based
-experiments, but only 10\% in the tornettools network
-with Markov traffic, demonstrating the limitations of
-timing-based correlation under more realistic conditions.
-
-We additionally investigate random, constant-rate,
-and adaptive padding strategies. In synthetic experiments,
-constant-rate padding reduced DTW Top-1 accuracy to
-5\%, at a minimum observed packet overhead of 37.37\%
-and a mean additional packet delay of 30.50 ms.
-
-Finally, we investigate dummy message generation and
-heartbeat-based detection for threshold mixes.
-Controlled local experiments demonstrate timeout
-detection, batch retention, and recovery following
-communication interruptions.
-
-Our results highlight the trade-offs between anonymity,
-communication overhead, and latency, as well as the
-importance of realistic experimental conditions when
-evaluating privacy mechanisms.
+How much timing information survives a Tor circuit, and what does it
+cost to suppress it? We compare Pearson correlation, cross-correlation
+and Dynamic Time Warping (DTW) on synthetic traffic, a private Docker
+network and two scales of Tor simulation. DTW ranked the correct
+exit trace first in all ten Docker sessions. With twenty concurrent
+Shadow clients, its mean accuracy across five seeds fell to 14\% for
+request-based traffic and 15\% for Markov traffic. In the request-based
+Shadow capture, adaptive padding reduced DTW accuracy from 20\% to
+5\% with 38.2\% extra packets and no rescheduling of original packets.
+In a separate threshold mix experiment, the unmodified Lab~8 attack
+succeeded in all ten baseline rounds and in none of fifty defended
+rounds. The reason matters. Mix-generated cover left multiple candidates
+while heartbeats caused the mix to withhold delivery. With four dummy messages and visible sender labels, the estimated
+probability of guessing the recipient remained 0.85.

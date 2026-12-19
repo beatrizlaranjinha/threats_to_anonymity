@@ -47,3 +47,13 @@ defenses.
 
 We measure anonymity empirically and do not claim formal anonymity
 guarantees.
+
+\paragraph{What remains visible.}
+The Lab~8 proxy can observe sender and recipient labels and message
+bodies, interfere with delivery, and observe released batches. It has
+no access to the mix's private state or the recipients' keys.
+The defended prototype uses fixed-length sealed bodies. Sender and
+recipient fields remain readable. We therefore distinguish the actual
+format from a hypothetical format with hidden sender labels. This
+distinction is essential when interpreting the guessing probabilities
+in Section~\ref{sec:mixresults}.

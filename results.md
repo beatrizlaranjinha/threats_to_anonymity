@@ -2,7 +2,7 @@
 
 This file covers what we measured so far, the numbers, why they came out that way, how we checked them, and what the project still needs. All numbers can be reproduced with `cargo run --release` (see [Reproducing](#reproducing)).
 
-**Main result.** On synthetic traffic, all three methods (Pearson, cross-correlation, DTW) link every client to its exit. On traffic captured from a real Tor network, Pearson and cross-correlation do no better than chance. Only DTW still finds the right exit, in 10 out of 10 sessions. In a Shadow network with realistic latencies and 20 clients running at the same time, the attack gets much harder: DTW finds the right exit for 4 of the 20 clients (chance is 1 in 20), and Pearson and cross-correlation for none. In a 1% copy of the real Tor network built by tornettools from October 2026 data, with background users, DTW and cross-correlation each find 3 of 20 and Pearson none. With realistic, bursty TGen Markov traffic in Shadow, DTW finds 25% at seed 1. Over 5 seeds, DTW averages 14–15% (about 3 times chance) for both kinds of traffic, Pearson 4–8% (chance) and cross-correlation 4–15%. The hardest case is the tornettools network with Markov traffic, where each client spreads its flows over 9–19 exits. There all three methods are close to chance (2–3 of 20), so none of them is a reliable attack on realistic traffic.
+**Main result.** On synthetic traffic, all three methods (Pearson, cross-correlation, DTW) link every client to its exit. On traffic captured from the private Docker network, Pearson and cross-correlation do no better than chance. Only DTW still finds the right exit, in 10 out of 10 sessions. In a Shadow network with realistic latencies and 20 clients running at the same time, the attack gets much harder: DTW finds the right exit for 4 of the 20 clients (chance is 1 in 20), and Pearson and cross-correlation for none. In a 1% copy of the real Tor network built by tornettools from October 2026 data, with background users, DTW and cross-correlation each find 3 of 20 and Pearson none. With realistic, bursty TGen Markov traffic in Shadow, DTW finds 25% at seed 1. Over 5 seeds, DTW averages 14–15% (about 3 times chance) for both kinds of traffic, Pearson 4–8% (chance) and cross-correlation 4–15%. The hardest case is the tornettools network with Markov traffic, where each client spreads its flows over 9–19 exits. There all three methods are close to chance (2–3 of 20), so none of them is a reliable attack on realistic traffic.
 
 ---
 
@@ -73,7 +73,7 @@ All three methods work on **inter-packet arrival times** (IPATs), the gaps betwe
 
 - **Pearson's R:** compares gap *i* of the client with gap *i* of the exit. With real flows of different lengths, it compares the common prefix.
 - **Cross-correlation:** Pearson's R at every shift from −10 to +10. The best score counts. At least 90% of the shorter flow must overlap.
-- **DTW (Dynamic Time Warping):** our Part 1 method. It aligns the two sequences flexibly, so that one gap can match several gaps on the other side, and costs each pair by relative difference, `|x−y| / max(x,y)`. Similarity is `1 / (1 + mean alignment cost)`. There is no machine learning, as Part 1 requires.
+- **DTW (Dynamic Time Warping):** our Part 1 method. It aligns the two sequences flexibly, so that one gap can match several gaps on the other side, and costs each pair by relative difference, `|x−y| / max(1,x,y)`. Similarity is `1 / (1 + cumulative cost / max(n, m))`. There is no machine learning, as Part 1 requires.
 
 ## 3. Synthetic results (controlled baseline)
 
@@ -233,7 +233,7 @@ Chaff was inserted into the client PCAPs of Docker, Shadow and tornettools (curl
 | Adaptive padding, ≈ 30–40% overhead | 20% / 0.53 | 5% / 0.63 | 5% / 0.62 |
 | Constant-rate, 100 ms slots | 10% / 0.51 (34% overhead, +0.30 s per packet) | 5% / 0.52 (107%, +0.12 s) | 5% / 0.54 (123%, +0.19 s) |
 
-Adaptive padding defeats DTW with the least bandwidth, because it fills exactly the gaps DTW relies on. Constant-rate padding defeats all three methods at any overhead, but delays real packets. Random padding needs about 200% overhead in the simulated networks. Pearson and cross-correlation were already near chance without padding and stay there. Full table: [results/capture_padding_evaluation.txt](results/capture_padding_evaluation.txt).
+On the request-based Shadow and tornettools captures, adaptive padding at 200–400 ms gave 5% DTW Top-1 at 38.2% and 43.4% extra packets. Constant-rate padding delayed original packets and produced zero-variance gaps. The evaluator stores zero for undefined Pearson and cross-correlation scores, so those entries should be excluded from comparisons. Full table: [results/capture_padding_evaluation.txt](results/capture_padding_evaluation.txt).
 
 ## 4e. Defending the mix against the N-1 attack (Part 3)
 
@@ -322,7 +322,7 @@ The first rows come from [scripts/validate_results.py](scripts/validate_results.
 
 ## 7. Limitations and differences from the PDF
 
-These belong in the report's evaluation section.
+The report discusses the main limitations in Section 6.
 
 **Docker**
 
@@ -350,7 +350,7 @@ These belong in the report's evaluation section.
 13. **The client side sees one guard.** Each measured client also sent 3–45% of its packets to a second relay (directory fetches and some circuits). As in Docker, the attacker watches only the main guard connection.
 14. **OnionPerf data skipped in `stage`.** Two of October's 17 OnionPerf files are truncated in the Tor archive. OnionPerf is only used to compare performance plots with Tor Metrics, not to build the network.
 
-## 8. What the project still needs
+## 8. Project deliverables
 
 | PDF requirement | Status |
 |---|---|
@@ -360,7 +360,7 @@ These belong in the report's evaluation section.
 | Lab 7: **tornettools** network (1% of Tor, October 2026 data) | ✅ Done: 20 measured clients among about 7,500 simulated users, curl-like and Markov traffic |
 | Reproducibility: configs, GraphML, scripts, PCAPs, ground truth, logs, versions, validation scripts | ✅ Done: see [REPRODUCING.md](REPRODUCING.md). The full captures of the 27 tornettools exits (2.5 GB) are on [Google Drive](https://drive.google.com/file/d/1CSYr1EGUCfsUvc8BQZVVoG28tnnVIACR/view?usp=drive_link). |
 | Part 1: better function (DTW), compared on the same traces | ✅ Done on Docker, Shadow and tornettools traces (both kinds of traffic) |
-| Part 1 deliverable: **README for the correlation function** (what it is, where it comes from) | ❌ Missing |
+| Part 1 deliverable: **README for the correlation function** (what it is, where it comes from) | [DTW.md](DTW.md) |
 | Part 2: chaff inserted into the **captured** client PCAPs: random, constant-rate, and one from the literature (adaptive) | ✅ Done: [src/capture_padding.rs](src/capture_padding.rs) pads the Docker, Shadow and tornettools client PCAPs with 16 settings of the three strategies (Beatriz's [src/padding.rs](src/padding.rs)), writes the padded PCAPs and correlates them with the unmodified exit PCAPs (section 4d) |
 | Part 2: overhead vs attack effectiveness **plots**, all 3 methods | ✅ Done: [results/plots/](results/plots/) (`padding_docker`, `padding_shadow`, `padding_tornet`, `padding_synthetic`, `padding_latency`) |
 | Part 2 deliverable: **README describing each padding strategy** | ✅ [PADDING.md](PADDING.md) |
@@ -368,7 +368,7 @@ These belong in the report's evaluation section.
 | Lab 8 deliverable: **README for the client and the attack server** | ✅ [mixnet/README.md](mixnet/README.md) |
 | Part 3: N-1 defences (mix dummies + heartbeats) against the **same proxy and attack server** | ✅ Done: [mixnet/defense/](mixnet/defense/) (the course mix + mix dummies + heartbeats, sealed client and receiver). The attack succeeds in 0 of 50 rounds against the defenses (0 of 20 more in the timeout sweep) and in 10 of 10 without them; overhead, latency, detection time and false alarms are measured (section 4e). This builds on Beatriz's design (dummies per batch, batch held until a heartbeat arrives; [src/defense.rs](src/defense.rs), [lab8_fixture/](lab8_fixture/)), but sends the heartbeats through the proxy and makes the false traffic look like real traffic |
 | Part 3 deliverable: **README on how to run the defences** | ✅ [mixnet/defense/README.md](mixnet/defense/README.md) |
-| Report (ACM `acmart`, ≤ 8 pages) | ❌ Not started |
+| Report (ACM `acmart`, ≤ 8 pages) | [Report](report/main.pdf) and [source](report/main.tex) |
 
 ## Reproducing
 

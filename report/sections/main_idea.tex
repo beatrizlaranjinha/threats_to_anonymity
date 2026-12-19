@@ -24,18 +24,33 @@ We compare DTW with Pearson's correlation and cross-correlation under
 identical conditions to see whether its flexibility gives a measurable
 advantage.
 
-\paragraph{Computational Cost.}
-Pearson's correlation runs in linear time in the sequence length.
-Cross-correlation costs more because it tests several relative
-alignments. Dynamic Time Warping (DTW) takes $O(nm)$ time for
-sequences of lengths $n$ and $m$, so its flexibility comes at a higher
-computational cost.
+\paragraph{Comparison protocol.}
+For unequal lengths, Pearson uses the common prefix. Cross-correlation
+takes the maximum Pearson score over shifts from $-10$ to $+10$
+packets, requiring at least 90\% of the shorter sequence to overlap.
+The bounded search limits the work per pair and avoids estimating a
+correlation from a small fragment. We also report the full-range
+sensitivity check in Section~\ref{sec:rqone}.
 
-DTW therefore trades efficiency for alignment flexibility. It can
-handle local variations in packet sequences, but this does not
-guarantee better classification under every network condition. Our
-evaluation tests whether the extra cost gives a measurable advantage on
-the datasets we consider.
+\paragraph{DTW score.}
+For nonnegative integer gaps in microseconds, the local cost is
+$d(a,b)=|a-b|/\max(1,a,b)$. Two zero gaps contribute zero.
+This bounds a single comparison by one, so a long pause cannot
+dominate simply because of its absolute duration. Let $D$ be the
+minimum cumulative cost along a monotone alignment with horizontal,
+vertical and diagonal steps. The implementation returns
+\begin{equation}
+ S(x,y)=\left(1+\frac{D}{\max(n,m)}\right)^{-1},
+\end{equation}
+where $n$ and $m$ count the gaps. The denominator is the longer
+input length. A path may contain more steps than this length.
+The score measures similarity and has no probability interpretation.
+DTW preserves order, so it cannot undo arbitrary packet reordering.
+
+\paragraph{Computational cost.}
+Pearson runs in $O(\min(n,m))$ time. The lag search runs
+at most 21 such comparisons. DTW costs $O(nm)$ per pair, which
+becomes expensive across a full matrix of candidate flows.
 
 \subsection{Traffic Padding Strategies}
 
@@ -75,20 +90,20 @@ so an outside observer learns less from batch contents. This works only
 if dummy messages cannot be told apart from real ones, and more dummy
 messages mean more overhead.
 
-\paragraph{Heartbeat Detection.}
-Heartbeat traffic monitors whether communication is available. Missing
-heartbeat responses suggest interference or network problems.
+\paragraph{Heartbeat detection.}
+The mix sends sealed loop messages through the same proxy as honest
+traffic, using pseudonyms in the user directory. The average interval
+is 0.5\,s. When the pool fills, release requires a returning heartbeat
+sent after that point. A missed deadline raises an alarm and the mix
+retains the batch. A delayed benign message can produce the same
+observation as interference.
 
-In our prototype, a heartbeat timeout makes the mix hold pending
-batches and release them once communication is restored. The timeout
-trades detection speed against false alarms, since a late response is
-not necessarily an attack.
-
-\paragraph{Combined Defenses.}
-Dummy generation and heartbeat detection solve different problems.
-Together, they aim to add uncertainty while blocking batch release
-during detected interruptions.
-
-These mechanisms build on earlier work on defensive traffic in mix
-networks \cite{danezis2003heartbeat}. Their effectiveness must be
-tested experimentally under our threat model.
+\paragraph{Combined defense.}
+The combined configuration uses the heartbeat release condition
+and adds two cover messages to each released batch. Recipients
+discard unauthenticated cover. The mix draws cover labels from the
+user directory and uses the same body length as ordinary messages.
+This design follows the idea of monitoring the path with cover
+traffic~\cite{danezis2003heartbeat}. The prototype assumes that
+observers cannot distinguish bodies by their contents. It does not
+hide routing labels or guarantee continuous service.
